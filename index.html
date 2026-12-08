@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Revision Planner</title>
+<meta name="claude:search" content="A student revision planner for GCSE-style exam preparation. Plan revision sessions by day and week, tick them off, track topic confidence in red, amber and green, count down to exams and run a focus timer that logs study time. Clean exercise-book look with highlighter colours for each subject, built for a tablet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a calm study tool for a teenager, clear and encouraging
+   IDEA a school planner with highlighter-coloured subjects and a countdown card on the cover
+   PICTURE the day's sessions as a list with big hanging times, plus a 4-week study grid that fills in
+   COLOUR white paper, deep ink #1b1f3b, highlighter yellow accent, one colour per subject
+   TYPE Lexend throughout (made for easy reading), heavy weight for titles and times
+   LAYOUT tabs across the top; content up to 1100px; two columns on iPad landscape, one on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--ink:light-dark(#1b1f3b,#eceefa);--soft:light-dark(#5b6080,#a3a8c6);--paper:light-dark(#f3f4fa,#1c1f30);--line:light-dark(#dfe1ee,#2c3046);--hi:#ffe14d;--pri:light-dark(#2d33c4,#8f94ff);--red:#e03131;--amb:#f59f00;--grn:#2f9e44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.btn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ghost{border-color:transparent;background:transparent;color:var(--soft)}
+input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);width:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,4vw)}
+.note{font-size:13px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:22px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;padding-bottom:18px}
+header h1{font-size:clamp(32px,5vw,46px);font-weight:800}
+header h1 span{background:linear-gradient(transparent 58%,var(--hi) 58%);color:inherit;padding:0 4px;margin:0 -4px}
+.count{display:flex;gap:14px;align-items:center;background:var(--hi);color:#1b1f3b;border-radius:16px;padding:10px 18px}
+.count b{font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1}
+.count small{display:block;font-size:14px;line-height:1.3}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;color:inherit;opacity:.75;border:0;border-radius:12px 12px 0 0;padding:10px 18px;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>My <span>revision</span> planner</h1>
+      <div class="count" id="count"></div>
+    </div>
+    <nav id="nav" role="tablist">
+      <button role="tab" data-t="today" aria-selected="true">Today</button>
+      <button role="tab" data-t="week">Week</button>
+      <button role="tab" data-t="subjects">Subjects</button>
+      <button role="tab" data-t="exams">Exams</button>
+      <button role="tab" data-t="focus">Focus timer</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:22px 0 60px}
+.sample{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--paper);border-radius:12px;padding:8px 14px;margin-bottom:18px;font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.head h2{font-size:clamp(24px,3.4vw,32px);font-weight:800}
+.panel{background:var(--paper);border-radius:18px;padding:18px}
+.panel h3{font-size:18px;margin-bottom:10px}
+.sess{list-style:none;margin:0;padding:0}
+.sess li{display:grid;grid-template-columns:4.6em 8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sess .t{font-weight:800;font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sess .t small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.sess .bar{align-self:stretch;border-radius:4px}
+.sess .what b{display:block;font-weight:700}
+.sess .what span{color:var(--soft);font-size:15px}
+.sess li.done .what{opacity:.55}.sess li.done .what b{text-decoration:line-through}
+.tick{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);padding:0;font-size:22px;font-weight:800;color:transparent;background:var(--bg)}
+.done .tick{background:var(--grn);border-color:var(--grn);color:#fff}
+.empty{color:var(--soft);padding:18px 0}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:15px}
+.row .trk{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.row .trk i{display:block;height:100%;border-radius:7px}
+.row .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.streak{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+.streak div{aspect-ratio:1;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:12px;display:grid;place-items:center;color:var(--soft)}
+.streak .l1{background:color-mix(in srgb,var(--pri) 30%,var(--bg))}.streak .l2{background:color-mix(in srgb,var(--pri) 60%,var(--bg));color:var(--bg)}.streak .l3{background:var(--pri);color:var(--bg)}
+.streak .td{outline:2px solid var(--ink)}
+.big{font-size:clamp(30px,4vw,40px);font-weight:800;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px;margin-bottom:18px}
+.stats div{background:var(--bg);border-radius:12px;padding:12px}
+</style>
+<main class="wrap">
+  <div class="sample" id="sample" hidden><span>This planner opens with example subjects, sessions and exam dates so you can see how it works.</span><button id="clearSample">Clear examples and start fresh</button></div>
+
+  <section id="today" role="tabpanel">
+    <div class="grid2">
+      <div>
+        <div class="head"><h2 id="todayTitle">Today</h2><button class="btn" data-add="today">+ Add session</button></div>
+        <ul class="sess" id="todayList"></ul>
+      </div>
+      <div class="panel">
+        <div class="stats" id="stats"></div>
+        <h3>Last four weeks</h3>
+        <div class="streak" id="streak"></div>
+        <p class="note">Darker squares mean more revision that day. Ticked sessions and focus-timer time both count.</p>
+        <h3 style="margin-top:18px">This week by subject</h3>
+        <div class="rows" id="bySubj"></div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:14px}
+.day{background:var(--paper);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.day.is{outline:3px solid var(--hi)}
+.day h3{font-size:17px;display:flex;justify-content:space-between;align-items:baseline}
+.day h3 small{font-weight:400;color:var(--soft);font-size:13px}
+.chip{display:flex;gap:8px;align-items:center;text-align:left;width:100%;background:var(--bg);border:0;border-left:6px solid;border-radius:10px;padding:8px 10px;font-weight:400;font-size:15px}
+.chip b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.done{opacity:.5;text-decoration:line-through}
+.day .add{border-style:dashed;color:var(--soft);background:transparent}
+.navw{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+  <section id="week" role="tabpanel" hidden>
+    <div class="head"><h2 id="weekTitle">This week</h2><div class="navw"><button id="wPrev" aria-label="Previous week">&larr; Back</button><button id="wNow">This week</button><button id="wNext" aria-label="Next week">Next &rarr;</button><button id="wCopy">Copy last week's plan</button></div></div>
+    <div class="wk" id="wk"></div>
+  </section>
+
+<style>
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:16px}
+.sub{background:var(--paper);border-radius:18px;padding:16px;border-top:8px solid}
+.sub h3{font-size:20px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.conf{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0;background:var(--bg)}
+.topics{list-style:none;padding:0;margin:0}
+.topics li{display:flex;gap:8px;align-items:center;padding:4px 0}
+.topics li span{flex:1}
+.rag{min-width:84px;font-size:14px;border:0;color:#fff}
+.rag.c0{background:var(--line);color:var(--ink)}.rag.c1{background:var(--red)}.rag.c2{background:var(--amb);color:#1b1f3b}.rag.c3{background:var(--grn)}
+.x{min-width:44px;padding:0;color:var(--soft);border:0;background:transparent;font-size:20px}
+.addt{display:flex;gap:8px;margin-top:8px}
+.addt input{flex:1}
+</style>
+  <section id="subjects" role="tabpanel" hidden>
+    <div class="head"><h2>Subjects and topics</h2><button class="btn" id="addSub">+ Add subject</button></div>
+    <p class="note" style="margin-top:-4px">Tap a topic's rating to change it: not started, red (don't get it yet), amber (getting there), green (confident). Revise the reds first.</p>
+    <div class="subs" id="subs"></div>
+  </section>
+
+<style>
+.exl{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.exl li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--paper);border-radius:14px;padding:12px 14px;border-left:8px solid}
+.exl .d{font-weight:800;font-size:26px;line-height:1;text-align:center}
+.exl .d small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.exl li.past{opacity:.5}
+</style>
+  <section id="exams" role="tabpanel" hidden>
+    <div class="head"><h2>Exam countdown</h2><button class="btn" id="addExam">+ Add exam</button></div>
+    <ul class="exl" id="exl"></ul>
+  </section>
+
+<style>
+.foc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:760px){.foc{grid-template-columns:minmax(0,1fr)}}
+.ring{position:relative;max-width:360px;margin:0 auto;aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .lbl b{font-size:clamp(48px,9vw,72px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.ring circle{fill:none;stroke-width:14}
+#arc{transition:stroke-dashoffset .9s linear;stroke-linecap:round}
+.fctl{display:grid;gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+  <section id="focus" role="tabpanel" hidden>
+    <div class="foc">
+      <div class="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" style="stroke:var(--paper)"/><circle id="arc" cx="100" cy="100" r="88" stroke-dasharray="552.9" stroke-dashoffset="0" style="stroke:var(--pri)"/></svg><div class="lbl"><b id="clock">25:00</b><span id="phase" class="note">Ready to focus</span></div></div>
+      <div class="fctl">
+        <h2 style="font-size:30px;font-weight:800">Focus timer</h2>
+        <label for="fSubj">What are you revising?</label>
+        <select id="fSubj"></select>
+        <div><div style="margin-bottom:6px">Focus length</div><div class="seg" id="lens"><button data-m="15">15 min</button><button data-m="25" aria-pressed="true">25 min</button><button data-m="40">40 min</button><button data-m="50">50 min</button></div></div>
+        <div class="seg"><button class="btn" id="go" style="min-width:8em">Start</button><button id="reset">Reset</button></div>
+        <p class="note">When the focus time ends you get a short break, and the minutes are added to your progress. Keep this page open while it runs.</p>
+      </div>
+    </div>
+  </section>
+
+<style>
+.back{margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+.back details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+.back textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+.back .seg{margin-top:8px}
+</style>
+  <div class="back">
+    <details>
+      <summary>Back up or move your planner</summary>
+      <p class="note">Your plans are saved in this browser on this iPad. To keep a spare copy or move to another device, copy the backup code and keep it somewhere safe (Notes works). Paste it here to restore.</p>
+      <textarea id="bk" aria-label="Backup code"></textarea>
+      <div class="seg"><button id="bkCopy">Copy backup code</button><button id="bkLoad">Restore from pasted code</button><span id="bkMsg" class="note" style="align-self:center"></span></div>
+    </details>
+  </div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(10 12 30/.5);display:grid;place-items:end center;z-index:9;padding:16px}
+@media(min-width:600px){.ov{place-items:center}}
+.sheet{background:var(--bg);border-radius:20px;padding:20px;width:min(460px,100%);display:grid;gap:12px;max-height:90vh;overflow:auto}
+.sheet h2{font-size:24px;font-weight:800}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sheet label{display:grid;gap:4px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.acts .del{margin-right:auto;color:var(--red)}
+.cols{display:flex;flex-wrap:wrap;gap:8px}
+.cols button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}
+.cols button[aria-pressed=true]{border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;z-index:10;max-width:calc(100% - 32px)}
+.toast button{background:var(--hi);color:#1b1f3b;border:0}
+</style>
+<div class="ov" id="ov" hidden><form class="sheet" id="sheet"></form></div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const COLS=['#e8590c','#1c7ed6','#0ca678','#f08c00','#ae3ec9','#d6336c','#0b7285','#5c940d','#495057'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>add(d,-((d.getDay()+6)%7));
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dlong=d=>`${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`;
+const KEY='revplanner.v1';
+
+function sample(){
+  const T=today(),M=monday(T);
+  const sub=(name,col,ts)=>({id:uid(),name,col,topics:ts.map(([t,c])=>({id:uid(),t,c}))});
+  const S=[
+    sub('Maths',COLS[1],[['Quadratics',2],['Simultaneous equations',1],['Circle theorems',1],['Probability trees',3],['Vectors',0]]),
+    sub('English Literature',COLS[5],[['Macbeth: key quotes',2],['An Inspector Calls',3],['Power and conflict poems',1],['A Christmas Carol',2]]),
+    sub('Biology',COLS[2],[['Cell division',3],['Homeostasis',1],['Inheritance',2],['Ecology',0]]),
+    sub('Chemistry',COLS[0],[['Bonding',2],['Moles and calculations',1],['Electrolysis',1],['Rates of reaction',2]]),
+    sub('History',COLS[3],[['Weimar Germany',3],['Nazi control',2],['Medicine through time',1]]),
+    sub('French',COLS[4],[['Past tense',2],['Holidays vocab',3],['Speaking photo card',1]])];
+  const id=n=>S.find(s=>s.name===n).id;
+  const plan=[[0,'16:30',40,'Maths','Quadratics'],[0,'17:30',30,'French','Past tense'],[1,'16:30',40,'Biology','Homeostasis'],[1,'17:30',30,'English Literature','Macbeth: key quotes'],[2,'16:30',45,'Chemistry','Moles and calculations'],[3,'16:30',40,'Maths','Simultaneous equations'],[3,'17:30',30,'History','Nazi control'],[4,'16:30',30,'French','Speaking photo card'],[5,'10:00',50,'Maths','Circle theorems'],[5,'11:15',40,'English Literature','Power and conflict poems'],[6,'14:00',40,'Chemistry','Electrolysis']];
+  const sessions=[];
+  for(const w of [-1,0])for(const[o,t,m,s,top]of plan){const d=add(M,w*7+o);sessions.push({id:uid(),date:ds(d),time:t,mins:m,subj:id(s),topic:top,done:d<T||(w===0&&o<0)})}
+  const ex=(n,p,off,t)=>({id:uid(),subj:id(n),paper:p,date:ds(add(T,off)),time:t});
+  return {sample:true,subjects:S,sessions,log:[{date:ds(add(T,-2)),subj:id('Biology'),mins:25},{date:ds(add(T,-9)),subj:id('History'),mins:25}],
+    exams:[ex('Maths','Mock paper 1 (non-calculator)',36,'09:00'),ex('English Literature','Mock: Shakespeare and 19th-century novel',38,'09:00'),ex('Biology','Mock paper 1',41,'13:30'),ex('Chemistry','Mock paper 1',43,'09:00'),ex('History','Mock paper 1',45,'13:30'),ex('French','Speaking assessment',50,'10:15')]};
+}
+
+let st;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!Array.isArray(st.subjects))st=window.claude?.hot?.data?.subjects?window.claude.hot.data:sample();
+let weekOff=0,tab='today',undoSnap=null,toastT;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>st);
+const subj=id=>st.subjects.find(s=>s.id===id)||{name:'Other',col:'#868e96',topics:[]};
+const studied=dstr=>st.sessions.filter(s=>s.done&&s.date===dstr).reduce((a,s)=>a+s.mins,0)+st.log.filter(l=>l.date===dstr).reduce((a,l)=>a+l.mins,0);
+const hm=m=>m>=60?`${Math.floor(m/60)}h ${m%60?pad(m%60)+'m':''}`.trim():`${m}m`;
+
+function change(msg,fn){undoSnap=JSON.stringify(st);fn();save();render();if(msg)toast(msg)}
+function toast(msg){$('#tmsg').textContent=msg;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,5000)}
+
+function renderCount(){
+  const T=today();
+  const up=st.exams.filter(e=>pd(e.date)>=T).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if(!up){$('#count').innerHTML='<small>No exams added yet.<br>Add them in the Exams tab.</small>';return}
+  const n=Math.round((pd(up.date)-T)/864e5);
+  $('#count').innerHTML=`<b>${n===0?'Today':n}</b><small>${n===0?'':n===1?'day until':'days until'}<br><strong>${esc(subj(up.subj).name)}</strong> ${esc(up.paper)}</small>`;
+}
+
+function sessLi(s){
+  const sb=subj(s.subj),end=s.time?(()=>{const[h,m]=s.time.split(':').map(Number);const t=h*60+m+s.mins;return`${pad(Math.floor(t/60)%24)}:${pad(t%60)}`})():'';
+  return `<li class="${s.done?'done':''}"><div class="t">${esc(s.time||'Any')}<small>${end?'to '+end:hm(s.mins)}</small></div><div class="bar" style="background:${esc(sb.col)}"></div><button class="what ghost" data-edit="${s.id}" style="text-align:left;color:inherit;padding:4px 0"><b>${esc(sb.name)}</b><span>${esc(s.topic||'')} · ${hm(s.mins)}</span></button><button class="tick" data-tick="${s.id}" aria-label="${s.done?'Mark not done':'Mark done'}">&#10003;</button></li>`;
+}
+
+function renderToday(){
+  const T=today(),t=ds(T);
+  $('#todayTitle').textContent=dlong(T);
+  const list=st.sessions.filter(s=>s.date===t).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  $('#todayList').innerHTML=list.length?list.map(sessLi).join(''):'<li class="empty" style="display:block">Nothing planned today. Add a session, or take a well-earned break.</li>';
+  const M=monday(T);let wk=0;const per={};
+  for(let i=0;i<7;i++){const d=ds(add(M,i));wk+=studied(d);st.sessions.filter(s=>s.done&&s.date===d).forEach(s=>per[s.subj]=(per[s.subj]||0)+s.mins);st.log.filter(l=>l.date===d).forEach(l=>per[l.subj]=(per[l.subj]||0)+l.mins)}
+  let streak=0;for(let i=studied(t)?0:1;;i++){if(studied(ds(add(T,-i))))streak++;else break}
+  const left=list.filter(s=>!s.done).length;
+  $('#stats').innerHTML=`<div><span class="big">${hm(wk)}</span><div class="note">revised this week</div></div><div><span class="big">${streak}</span><div class="note">day${streak===1?'':'s'} in a row</div></div><div><span class="big">${left}</span><div class="note">left today</div></div>`;
+  const start=add(M,-21);let g='';
+  for(let i=0;i<28;i++){const d=add(start,i),m=studied(ds(d)),l=m===0?'':m<40?'l1':m<90?'l2':'l3';g+=`<div class="${l} ${ds(d)===t?'td':''}" title="${dlong(d)}: ${hm(m)}">${d.getDate()}</div>`}
+  $('#streak').innerHTML=DAY.slice(1).concat('Sun').map(x=>`<span class="note" style="text-align:center">${x}</span>`).join('')+g;
+  const max=Math.max(60,...Object.values(per));
+  $('#bySubj').innerHTML=st.subjects.map(s=>`<div class="row"><span>${esc(s.name)}</span><div class="trk"><i style="width:${(per[s.id]||0)/max*100}%;background:${esc(s.col)}"></i></div><span class="v">${hm(per[s.id]||0)}</span></div>`).join('')||'<p class="note">Add subjects to see your progress.</p>';
+}
+
+function renderWeek(){
+  const T=today(),M=add(monday(T),weekOff*7),E=add(M,6);
+  $('#weekTitle').textContent=weekOff===0?'This week':`${M.getDate()} ${MON[M.getMonth()]} to ${E.getDate()} ${MON[E.getMonth()]}`;
+  let h='';
+  for(let i=0;i<7;i++){const d=add(M,i),k=ds(d),list=st.sessions.filter(s=>s.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    const exs=st.exams.filter(e=>e.date===k);
+    h+=`<div class="day ${k===ds(T)?'is':''}"><h3>${DAY[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}<small>${hm(list.reduce((a,s)=>a+s.mins,0))}</small></h3>${exs.map(e=>`<div class="chip" style="border-color:var(--hi);background:var(--hi);color:#1b1f3b"><b>Exam</b> ${esc(subj(e.subj).name)}</div>`).join('')}${list.map(s=>`<button class="chip ${s.done?'done':''}" style="border-color:${esc(subj(s.subj).col)}" data-edit="${s.id}"><b>${esc(s.time)}</b> ${esc(subj(s.subj).name)}</button>`).join('')}<button class="add" data-add="${k}">+ Add</button></div>`}
+  $('#wk').innerHTML=h;
+}
+
+function renderSubs(){
+  $('#subs').innerHTML=st.subjects.map(s=>{const n=s.topics.length||1,c=[1,2,3].map(k=>s.topics.filter(t=>t.c===k).length);
+    return `<div class="sub" style="border-color:${esc(s.col)}"><h3>${esc(s.name)}<button class="ghost" data-esub="${s.id}">Edit</button></h3><div class="conf" title="Confidence">${['red','amb','grn'].map((v,i)=>`<i style="width:${c[i]/n*100}%;background:var(--${v})"></i>`).join('')}</div><p class="note" style="margin:0 0 6px">${c[2]} of ${s.topics.length} topics green</p><ul class="topics">${s.topics.map(t=>`<li><span>${esc(t.t)}</span><button class="rag c${t.c}" data-rag="${s.id}|${t.id}">${['Not started','Red','Amber','Green'][t.c]}</button><button class="x" data-dtop="${s.id}|${t.id}" aria-label="Remove topic">&times;</button></li>`).join('')}</ul><form class="addt" data-atop="${s.id}"><input id="nt-${s.id}" placeholder="Add a topic" aria-label="New topic for ${esc(s.name)}"><button>Add</button></form></div>`}).join('')||'<p class="empty">No subjects yet. Add your first one.</p>';
+}
+
+function renderExams(){
+  const T=today();
+  const l=[...st.exams].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $('#exl').innerHTML=l.map(e=>{const d=pd(e.date),n=Math.round((d-T)/864e5),sb=subj(e.subj);
+    return `<li class="${n<0?'past':''}" style="border-color:${esc(sb.col)}"><div class="d">${n<0?'Done':n===0?'Today':n}<small>${n>0?(n===1?'day':'days'):''}</small></div><div><b>${esc(sb.name)}</b><div>${esc(e.paper)}</div><div class="note">${dlong(d)}${e.time?' at '+esc(e.time):''}</div></div><button class="ghost" data-eex="${e.id}">Edit</button></li>`}).join('')||'<li class="empty" style="display:block;border:0;background:none">No exams yet. Add them from your exam timetable.</li>';
+}
+
+function renderFocusSel(){const v=$('#fSubj').value;$('#fSubj').innerHTML=st.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(v)$('#fSubj').value=v}
+
+function render(){$('#sample').hidden=!st.sample;renderCount();renderToday();renderWeek();renderSubs();renderExams();renderFocusSel()}
+
+/* ---- sheet editor ---- */
+function open(html,onSave,onDel){
+  $('#sheet').innerHTML=html+`<div class="acts">${onDel?'<button type="button" class="ghost del" id="sDel">Delete</button>':''}<button type="button" id="sCan">Cancel</button><button class="btn">Save</button></div>`;
+  $('#ov').hidden=false;
+  const f=$('#sheet').querySelector('input,select');f&&f.focus();
+  $('#sheet').onsubmit=e=>{e.preventDefault();onSave();close()};
+  $('#sCan').onclick=close;
+  if(onDel)$('#sDel').onclick=()=>{onDel();close()};
+}
+function close(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+const subOpts=sel=>st.subjects.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('');
+
+function editSess(s,date){
+  const isNew=!s;s=s||{date,time:'16:30',mins:40,subj:st.subjects[0]?.id,topic:''};
+  if(!st.subjects.length){toast('Add a subject first');return}
+  open(`<h2>${isNew?'Add':'Edit'} session</h2><label>Subject<select id="eSub">${subOpts(s.subj)}</select></label><label>Topic<input id="eTop" list="topList" value="${esc(s.topic)}" placeholder="e.g. Quadratics"></label><datalist id="topList"></datalist><div class="two"><label>Date<input type="date" id="eDate" value="${esc(s.date)}" required></label><label>Start time<input type="time" id="eTime" value="${esc(s.time)}"></label></div><label>How long<select id="eMin">${[20,25,30,40,45,50,60,90].map(m=>`<option ${m===s.mins?'selected':''} value="${m}">${hm(m)}</option>`).join('')}</select></label>`,
+  ()=>change(isNew?'Session added':'Session updated',()=>{const o={subj:$('#eSub').value,topic:$('#eTop').value.trim(),date:$('#eDate').value,time:$('#eTime').value,mins:+$('#eMin').value};if(isNew)st.sessions.push({id:uid(),done:false,...o});else Object.assign(st.sessions.find(x=>x.id===s.id),o)}),
+  isNew?null:()=>change('Session deleted',()=>st.sessions=st.sessions.filter(x=>x.id!==s.id)));
+  const fill=()=>$('#topList').innerHTML=subj($('#eSub').value).topics.map(t=>`<option value="${esc(t.t)}">`).join('');
+  fill();$('#eSub').onchange=fill;
+}
+function editSub(s){
+  const isNew=!s;s=s||{name:'',col:COLS[st.subjects.length%COLS.length]};let col=s.col;
+  open(`<h2>${isNew?'Add':'Edit'} subject</h2><label>Name<input id="eName" value="${esc(s.name)}" required placeholder="e.g. Geography"></label><div>Colour</div><div class="cols" id="eCols">${COLS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Colour ${c}" aria-pressed="${c===col}"></button>`).join('')}</div>`,
+  ()=>change(isNew?'Subject added':'Subject updated',()=>{const name=$('#eName').value.trim()||'Subject';if(isNew)st.subjects.push({id:uid(),name,col,topics:[]});else Object.assign(st.subjects.find(x=>x.id===s.id),{name,col})}),
+  isNew?null:()=>change('Subject deleted',()=>{st.subjects=st.subjects.filter(x=>x.id!==s.id)}));
+  $('#eCols').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;$('#eCols').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+}
+function editExam(x){
+  const isNew=!x;x=x||{subj:st.subjects[0]?.id,paper:'',date:ds(add(today(),30)),time:'09:00'};
+  if(!st.subjects.length){toast('Add a subject first');return}
+  open(`<h2>${isNew?'Add':'Edit'} exam</h2><label>Subject<select id="xSub">${subOpts(x.subj)}</select></label><label>Paper<input id="xPap" value="${esc(x.paper)}" placeholder="e.g. Paper 1 (calculator)"></label><div class="two"><label>Date<input type="date" id="xDate" value="${esc(x.date)}" required></label><label>Time<input type="time" id="xTime" value="${esc(x.time)}"></label></div>`,
+  ()=>change(isNew?'Exam added':'Exam updated',()=>{const o={subj:$('#xSub').value,paper:$('#xPap').value.trim(),date:$('#xDate').value,time:$('#xTime').value};if(isNew)st.exams.push({id:uid(),...o});else Object.assign(st.exams.find(e=>e.id===x.id),o)}),
+  isNew?null:()=>change('Exam deleted',()=>st.exams=st.exams.filter(e=>e.id!==x.id)));
+}
+
+/* ---- events ---- */
+$('#nav').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==tab)};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tick],[data-edit],[data-add],[data-esub],[data-eex],[data-rag],[data-dtop]');if(!t)return;const d=t.dataset;
+  if(d.tick)change(null,()=>{const s=st.sessions.find(x=>x.id===d.tick);s.done=!s.done});
+  else if(d.edit)editSess(st.sessions.find(x=>x.id===d.edit));
+  else if(d.add)editSess(null,d.add==='today'?ds(today()):d.add);
+  else if(d.esub)editSub(st.subjects.find(x=>x.id===d.esub));
+  else if(d.eex)editExam(st.exams.find(x=>x.id===d.eex));
+  else if(d.rag)change(null,()=>{const[a,b]=d.rag.split('|');const tp=st.subjects.find(x=>x.id===a).topics.find(x=>x.id===b);tp.c=(tp.c+1)%4});
+  else if(d.dtop)change('Topic removed',()=>{const[a,b]=d.dtop.split('|');const s=st.subjects.find(x=>x.id===a);s.topics=s.topics.filter(x=>x.id!==b)});
+});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-atop]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;const id=f.dataset.atop;change(null,()=>st.subjects.find(x=>x.id===id).topics.push({id:uid(),t:v,c:0}));const n=document.getElementById('nt-'+id);n&&n.focus()});
+$('#addSub').onclick=()=>editSub();
+$('#addExam').onclick=()=>editExam();
+$('#wPrev').onclick=()=>{weekOff--;renderWeek()};
+$('#wNext').onclick=()=>{weekOff++;renderWeek()};
+$('#wNow').onclick=()=>{weekOff=0;renderWeek()};
+$('#wCopy').onclick=()=>{const M=add(monday(today()),weekOff*7),P=add(M,-7);const src=st.sessions.filter(s=>{const d=pd(s.date);return d>=P&&d<M});if(!src.length){toast('Nothing planned the week before');return}
+  change(`Copied ${src.length} sessions`,()=>src.forEach(s=>st.sessions.push({...s,id:uid(),done:false,date:ds(add(pd(s.date),7))})))};
+$('#undo').onclick=()=>{if(!undoSnap)return;st=JSON.parse(undoSnap);undoSnap=null;save();render();$('#toast').hidden=true};
+$('#clearSample').onclick=()=>change('Examples cleared',()=>{st={sample:false,subjects:[],sessions:[],exams:[],log:[]}});
+
+/* ---- backup ---- */
+$('#bkCopy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(st))));$('#bk').value=code;try{await navigator.clipboard.writeText(code);$('#bkMsg').textContent='Copied. Paste it into Notes to keep it safe.'}catch(e){$('#bk').select();$('#bkMsg').textContent='Code shown above: select it and copy.'}};
+$('#bkLoad').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));if(!Array.isArray(o.subjects))throw 0;change('Planner restored',()=>{st=o});$('#bkMsg').textContent='Restored.'}catch(e){$('#bkMsg').textContent="That code didn't work. Check it was copied in full."}};
+
+/* ---- focus timer ---- */
+let len=25,endAt=0,left=len*60,mode='focus',iv=null;
+const C=552.9;
+function draw(){const tot=(mode==='focus'?len:5)*60;$('#clock').textContent=`${pad(Math.floor(left/60))}:${pad(left%60)}`;$('#arc').style.strokeDashoffset=C*(1-left/tot);$('#arc').style.stroke=mode==='focus'?'var(--pri)':'var(--grn)';document.title=iv?`${$('#clock').textContent} ${mode==='focus'?'Focus':'Break'}`:'Revision Planner'}
+function tick(){left=Math.max(0,Math.round((endAt-Date.now())/1000));if(left===0){
+  if(mode==='focus'){const s=$('#fSubj').value;change(`${len} minutes logged. Take a break!`,()=>st.log.push({date:ds(today()),subj:s,mins:len}));mode='break';left=300;endAt=Date.now()+300000;$('#phase').textContent='Break: stretch, drink some water'}
+  else{stop();mode='focus';left=len*60;$('#phase').textContent='Break over. Ready for another?'}}draw()}
+function stop(){clearInterval(iv);iv=null;$('#go').textContent='Start'}
+$('#go').onclick=()=>{if(iv){stop();$('#phase').textContent='Paused';draw();return}if(!st.subjects.length){toast('Add a subject first');return}endAt=Date.now()+left*1000;iv=setInterval(tick,1000);$('#go').textContent='Pause';$('#phase').textContent=mode==='focus'?'Focusing on '+subj($('#fSubj').value).name:'Break';draw()};
+$('#reset').onclick=()=>{stop();mode='focus';left=len*60;$('#phase').textContent='Ready to focus';draw()};
+$('#lens').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||iv)return;len=+b.dataset.m;document.querySelectorAll('#lens button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(mode==='focus'){left=len*60;draw()}};
+
+render();draw();save();
+}
+</script>
+</body>
+</html>
