@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Revision Planner</title>
-<meta name="claude:search" content="A student revision planner for GCSE-style exam preparation. Plan revision sessions by day and week, tick them off, track topic confidence in red, amber and green, count down to exams and run a focus timer that logs study time. Clean exercise-book look with highlighter colours for each subject, built for a tablet.">
+<meta name="claude:search" content="A student revision planner for GCSE-style exam preparation. Plan revision sessions by day and week, tick them off, track topic confidence in red, amber and green, count down to exams, pick from a library of revision materials and run a focus timer that logs study time. Colour themes and light or dark mode can be personalised. Clean exercise-book look with highlighter colours for each subject, built for a tablet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,7 @@
    COLOUR white paper, deep ink #1b1f3b, highlighter yellow accent, one colour per subject
    TYPE Lexend throughout (made for easy reading), heavy weight for titles and times
    LAYOUT tabs across the top; content up to 1100px; two columns on iPad landscape, one on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--ink:light-dark(#1b1f3b,#eceefa);--soft:light-dark(#5b6080,#a3a8c6);--paper:light-dark(#f3f4fa,#1c1f30);--line:light-dark(#dfe1ee,#2c3046);--hi:#ffe14d;--pri:light-dark(#2d33c4,#8f94ff);--red:#e03131;--amb:#f59f00;--grn:#2f9e44}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121420);--ink:light-dark(#1b1f3b,#eceefa);--soft:light-dark(#5b6080,#a3a8c6);--paper:light-dark(#f3f4fa,#1c1f30);--line:light-dark(#dfe1ee,#2c3046);--hi:#ffe14d;--pri:light-dark(#2d33c4,#8f94ff);--red:#e03131;--amb:#f59f00;--grn:#2f9e44;--head:light-dark(#1b1f3b,#0b0d18)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -36,10 +36,12 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 <body>
 
 <style>
-header{background:var(--ink);color:var(--bg);padding:22px 0 0}
+header{background:var(--head);color:#fff;padding:22px 0 0}
 .top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;padding-bottom:18px}
 header h1{font-size:clamp(32px,5vw,46px);font-weight:800}
-header h1 span{background:linear-gradient(transparent 58%,var(--hi) 58%);color:inherit;padding:0 4px;margin:0 -4px}
+header h1 span{background:var(--hi);color:#1b1f3b;padding:0 8px;border-radius:8px}
+.tr{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sty{background:transparent;color:#fff;border-color:rgb(255 255 255/.4)}
 .count{display:flex;gap:14px;align-items:center;background:var(--hi);color:#1b1f3b;border-radius:16px;padding:10px 18px}
 .count b{font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1}
 .count small{display:block;font-size:14px;line-height:1.3}
@@ -50,13 +52,14 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;f
 <header>
   <div class="wrap">
     <div class="top">
-      <h1>My <span>revision</span> planner</h1>
-      <div class="count" id="count"></div>
+      <h1 id="ttl">My <span>revision</span> planner</h1>
+      <div class="tr"><div class="count" id="count"></div><button class="sty" id="styBtn">My style</button></div>
     </div>
     <nav id="nav" role="tablist">
       <button role="tab" data-t="today" aria-selected="true">Today</button>
       <button role="tab" data-t="week">Week</button>
       <button role="tab" data-t="subjects">Subjects</button>
+      <button role="tab" data-t="materials">Materials</button>
       <button role="tab" data-t="exams">Exams</button>
       <button role="tab" data-t="focus">Focus timer</button>
     </nav>
@@ -154,6 +157,32 @@ main{padding:22px 0 60px}
   </section>
 
 <style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.chips button{flex:none;border-radius:22px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(18em,1fr));gap:14px}
+.mat{background:var(--paper);border-radius:16px;padding:14px 16px;border-left:8px solid;display:flex;flex-direction:column;gap:6px}
+.mat h3{font-size:18px}
+.mat p{margin:0}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:13px;border-radius:8px;padding:2px 8px;background:var(--bg)}
+.badge.new{background:var(--hi);color:#1b1f3b;font-weight:700}
+.badge.ok{background:var(--grn);color:#fff}
+.mat.isdone{opacity:.65}
+.acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;text-decoration:none;font-weight:500}
+.mlink{display:inline-flex;align-items:center;min-height:36px;color:var(--pri);font-weight:500;font-size:15px;background:none;border:0;padding:0;text-decoration:underline}
+.readtxt{white-space:pre-wrap;line-height:1.6;background:var(--paper);border-radius:12px;padding:14px}
+</style>
+  <section id="materials" role="tabpanel" hidden>
+    <div class="head"><h2>Revision materials</h2><button class="btn" id="addMat">+ Add my own</button></div>
+    <p class="note" style="margin-top:-4px">Pick something to work on: open it now, or tap Plan it to put it in a session.</p>
+    <div class="chips" id="mchips"></div>
+    <div class="mats" id="mats"></div>
+    <p class="note" id="mErr"></p>
+  </section>
+
+<style>
 .exl{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .exl li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--paper);border-radius:14px;padding:12px 14px;border-left:8px solid}
 .exl .d{font-weight:800;font-size:26px;line-height:1;text-align:center}
@@ -220,6 +249,11 @@ main{padding:22px 0 60px}
 .cols{display:flex;flex-wrap:wrap;gap:8px}
 .cols button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}
 .cols button[aria-pressed=true]{border-color:var(--ink)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:8px}
+.themes button{display:grid;gap:6px;padding:8px;text-align:left;font-size:14px}
+.themes button[aria-pressed=true]{outline:3px solid var(--ink)}
+.sw{display:flex;height:26px;border-radius:6px;overflow:hidden}.sw i{flex:1}
+.seg2{display:flex;flex-wrap:wrap;gap:8px}.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;z-index:10;max-width:calc(100% - 32px)}
 .toast button{background:var(--hi);color:#1b1f3b;border:0}
 </style>
@@ -265,6 +299,16 @@ function sample(){
 let st;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!Array.isArray(st.subjects))st=window.claude?.hot?.data?.subjects?window.claude.hot.data:sample();
+st.style=st.style||{};st.matDone=st.matDone||{};st.myMats=st.myMats||[];
+const THEMES=[{id:'hl',name:'Highlighter',pri:'#2d33c4',priD:'#8f94ff',hi:'#ffe14d',head:'#1b1f3b'},{id:'ocean',name:'Ocean',pri:'#0b7285',priD:'#66d9e8',hi:'#99e9f2',head:'#0b3d4f'},{id:'berry',name:'Berry',pri:'#c2255c',priD:'#faa2c1',hi:'#ffc9de',head:'#4a1030'},{id:'forest',name:'Forest',pri:'#2b8a3e',priD:'#8ce99a',hi:'#d3f9d8',head:'#17351f'},{id:'sunset',name:'Sunset',pri:'#d9480f',priD:'#ffa94d',hi:'#ffd8a8',head:'#3d1f12'},{id:'lav',name:'Lavender',pri:'#6741d9',priD:'#b197fc',hi:'#e5dbff',head:'#2b2350'},{id:'sky',name:'Sky',pri:'#1971c2',priD:'#74c0fc',hi:'#d0ebff',head:'#102a43'},{id:'mono',name:'Monochrome',pri:'#343a40',priD:'#dee2e6',hi:'#e9ecef',head:'#212529'}];
+function applyStyle(sv){sv=sv||st.style;const th=THEMES.find(t=>t.id===sv.theme)||THEMES[0],r=document.documentElement;
+  r.style.setProperty('--pri',`light-dark(${th.pri},${th.priD})`);r.style.setProperty('--hi',th.hi);r.style.setProperty('--head',`light-dark(${th.head},color-mix(in srgb,${th.head} 55%,#000))`);
+  if(sv.mode==='light'||sv.mode==='dark'){r.dataset.theme=sv.mode;r.dataset.mine='1'}else if(r.dataset.mine){delete r.dataset.theme;delete r.dataset.mine}
+  document.getElementById('ttl').innerHTML=sv.name?`${esc(sv.name)}'s <span>revision</span> planner`:'My <span>revision</span> planner'}
+let mats=[],mFilter='all';
+const allMats=()=>[...mats.map(m=>({...m,own:false})),...st.myMats.map(m=>({...m,own:true}))];
+const matSub=m=>st.subjects.find(s=>s.name.toLowerCase()===String(m.subject||'').trim().toLowerCase());
+const safeUrl=u=>{u=String(u||'').trim();if(/^https:\/\//i.test(u))return u;if(/^materials\/[^:]+$/.test(u)&&!u.includes('..'))return encodeURI(u);return ''};
 let weekOff=0,tab='today',undoSnap=null,toastT;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 window.claude?.hot?.snapshot?.(()=>st);
@@ -283,9 +327,19 @@ function renderCount(){
   $('#count').innerHTML=`<b>${n===0?'Today':n}</b><small>${n===0?'':n===1?'day until':'days until'}<br><strong>${esc(subj(up.subj).name)}</strong> ${esc(up.paper)}</small>`;
 }
 
+function matLink(id){if(!id)return '';const m=allMats().find(x=>x.id===id);if(!m)return '';const u=safeUrl(m.url);
+  return u?`<a class="mlink" href="${esc(u)}" target="_blank" rel="noopener">Open: ${esc(m.title)}</a>`:m.text?`<button class="mlink" data-read="${esc(m.id)}">Read: ${esc(m.title)}</button>`:''}
+function renderMats(){
+  const all=allMats(),names=[...new Set([...st.subjects.map(s=>s.name),...all.map(m=>String(m.subject||'Other'))])].filter(n=>all.some(m=>String(m.subject||'Other').toLowerCase()===n.toLowerCase()));
+  $('#mchips').innerHTML=[['all','All'],['todo','Not done yet'],...names.map(n=>[n,n])].map(([k,l])=>`<button data-mf="${esc(k)}" aria-pressed="${k===mFilter}">${esc(l)}</button>`).join('');
+  const T=today(),list=all.filter(m=>mFilter==='all'||(mFilter==='todo'?!st.matDone[m.id]:String(m.subject||'Other').toLowerCase()===mFilter.toLowerCase()));
+  list.sort((a,b)=>(!!st.matDone[a.id])-(!!st.matDone[b.id])||String(b.added||'').localeCompare(String(a.added||'')));
+  $('#mats').innerHTML=list.map(m=>{const sb=matSub(m),col=sb?sb.col:'#868e96',done=!!st.matDone[m.id],u=safeUrl(m.url),isNew=!done&&m.added&&/^\d{4}-\d\d-\d\d$/.test(m.added)&&(T-pd(m.added))/864e5<=7;
+    return `<div class="mat ${done?'isdone':''}" style="border-color:${esc(col)}"><div class="badges"><span class="badge">${esc(m.type||'Link')}</span>${isNew?'<span class="badge new">New</span>':''}${done?'<span class="badge ok">Done</span>':''}${m.own?'<span class="badge">Added by me</span>':''}</div><h3>${esc(m.title)}</h3><p class="note">${esc(m.subject||'Other')}${m.topic?' · '+esc(m.topic):''}</p>${m.note?`<p>${esc(m.note)}</p>`:''}<div class="acts2">${u?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Open</a>`:m.text?`<button class="btn" data-read="${esc(m.id)}">Read</button>`:''}<button data-plan="${esc(m.id)}">Plan it</button><button data-mdone="${esc(m.id)}">${done?'Not done':'Mark done'}</button>${m.own?`<button class="x" data-mdel="${esc(m.id)}" aria-label="Remove">&times;</button>`:''}</div></div>`}).join('')||'<p class="empty">Nothing here yet.</p>';
+}
 function sessLi(s){
   const sb=subj(s.subj),end=s.time?(()=>{const[h,m]=s.time.split(':').map(Number);const t=h*60+m+s.mins;return`${pad(Math.floor(t/60)%24)}:${pad(t%60)}`})():'';
-  return `<li class="${s.done?'done':''}"><div class="t">${esc(s.time||'Any')}<small>${end?'to '+end:hm(s.mins)}</small></div><div class="bar" style="background:${esc(sb.col)}"></div><button class="what ghost" data-edit="${s.id}" style="text-align:left;color:inherit;padding:4px 0"><b>${esc(sb.name)}</b><span>${esc(s.topic||'')} · ${hm(s.mins)}</span></button><button class="tick" data-tick="${s.id}" aria-label="${s.done?'Mark not done':'Mark done'}">&#10003;</button></li>`;
+  return `<li class="${s.done?'done':''}"><div class="t">${esc(s.time||'Any')}<small>${end?'to '+end:hm(s.mins)}</small></div><div class="bar" style="background:${esc(sb.col)}"></div><div><button class="what ghost" data-edit="${s.id}" style="text-align:left;color:inherit;padding:4px 0;min-height:0"><b>${esc(sb.name)}</b><span>${esc(s.topic||'')} · ${hm(s.mins)}</span></button>${matLink(s.mat)}</div><button class="tick" data-tick="${s.id}" aria-label="${s.done?'Mark not done':'Mark done'}">&#10003;</button></li>`;
 }
 
 function renderToday(){
@@ -329,27 +383,27 @@ function renderExams(){
 
 function renderFocusSel(){const v=$('#fSubj').value;$('#fSubj').innerHTML=st.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(v)$('#fSubj').value=v}
 
-function render(){$('#sample').hidden=!st.sample;renderCount();renderToday();renderWeek();renderSubs();renderExams();renderFocusSel()}
+function render(){applyStyle();renderMats();$('#sample').hidden=!st.sample;renderCount();renderToday();renderWeek();renderSubs();renderExams();renderFocusSel()}
 
 /* ---- sheet editor ---- */
-function open(html,onSave,onDel){
-  $('#sheet').innerHTML=html+`<div class="acts">${onDel?'<button type="button" class="ghost del" id="sDel">Delete</button>':''}<button type="button" id="sCan">Cancel</button><button class="btn">Save</button></div>`;
+function open(html,onSave,onDel,lbl){
+  $('#sheet').innerHTML=html+`<div class="acts">${onDel?'<button type="button" class="ghost del" id="sDel">Delete</button>':''}${lbl?'':'<button type="button" id="sCan">Cancel</button>'}<button class="btn">${lbl||'Save'}</button></div>`;
   $('#ov').hidden=false;
   const f=$('#sheet').querySelector('input,select');f&&f.focus();
   $('#sheet').onsubmit=e=>{e.preventDefault();onSave();close()};
-  $('#sCan').onclick=close;
+  if($('#sCan'))$('#sCan').onclick=close;
   if(onDel)$('#sDel').onclick=()=>{onDel();close()};
 }
-function close(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
+function close(){$('#ov').hidden=true;$('#sheet').innerHTML='';applyStyle()}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
 const subOpts=sel=>st.subjects.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('');
 
-function editSess(s,date){
-  const isNew=!s;s=s||{date,time:'16:30',mins:40,subj:st.subjects[0]?.id,topic:''};
+function editSess(s,date,pre){
+  const isNew=!s;s=s||{date,time:'16:30',mins:40,subj:st.subjects[0]?.id,topic:'',...(pre||{})};
   if(!st.subjects.length){toast('Add a subject first');return}
   open(`<h2>${isNew?'Add':'Edit'} session</h2><label>Subject<select id="eSub">${subOpts(s.subj)}</select></label><label>Topic<input id="eTop" list="topList" value="${esc(s.topic)}" placeholder="e.g. Quadratics"></label><datalist id="topList"></datalist><div class="two"><label>Date<input type="date" id="eDate" value="${esc(s.date)}" required></label><label>Start time<input type="time" id="eTime" value="${esc(s.time)}"></label></div><label>How long<select id="eMin">${[20,25,30,40,45,50,60,90].map(m=>`<option ${m===s.mins?'selected':''} value="${m}">${hm(m)}</option>`).join('')}</select></label>`,
-  ()=>change(isNew?'Session added':'Session updated',()=>{const o={subj:$('#eSub').value,topic:$('#eTop').value.trim(),date:$('#eDate').value,time:$('#eTime').value,mins:+$('#eMin').value};if(isNew)st.sessions.push({id:uid(),done:false,...o});else Object.assign(st.sessions.find(x=>x.id===s.id),o)}),
+  ()=>change(isNew?'Session added':'Session updated',()=>{const o={subj:$('#eSub').value,topic:$('#eTop').value.trim(),date:$('#eDate').value,time:$('#eTime').value,mins:+$('#eMin').value};if(isNew)st.sessions.push({id:uid(),done:false,mat:s.mat||null,...o});else Object.assign(st.sessions.find(x=>x.id===s.id),o)}),
   isNew?null:()=>change('Session deleted',()=>st.sessions=st.sessions.filter(x=>x.id!==s.id)));
   const fill=()=>$('#topList').innerHTML=subj($('#eSub').value).topics.map(t=>`<option value="${esc(t.t)}">`).join('');
   fill();$('#eSub').onchange=fill;
@@ -369,10 +423,31 @@ function editExam(x){
   isNew?null:()=>change('Exam deleted',()=>st.exams=st.exams.filter(e=>e.id!==x.id)));
 }
 
+function editMat(){
+  open(`<h2>Add my own material</h2><label>Subject<select id="mSub">${st.subjects.map(s=>`<option>${esc(s.name)}</option>`).join('')}<option>Other</option></select></label><label>Title<input id="mTit" required placeholder="e.g. Seneca: Homeostasis"></label><label>Link (optional)<input id="mUrl" type="url" placeholder="https://..."></label><label>Topic (optional)<input id="mTop"></label><label>Notes (optional)<input id="mNote"></label>`,
+  ()=>change('Material added',()=>st.myMats.push({id:'my-'+uid(),subject:$('#mSub').value,title:$('#mTit').value.trim()||'Material',url:$('#mUrl').value.trim(),topic:$('#mTop').value.trim(),note:$('#mNote').value.trim(),type:$('#mUrl').value.trim()?'Link':'Notes',added:ds(today())})));
+}
+function readMat(id){const m=allMats().find(x=>x.id===id);if(!m)return;
+  open(`<h2>${esc(m.title)}</h2><p class="note" style="margin:0">${esc(m.subject||'')}${m.topic?' · '+esc(m.topic):''}</p><div class="readtxt"></div>`,()=>{},null,'Close');
+  $('#sheet .readtxt').textContent=m.text||'';}
+function editStyle(){
+  const sv={...st.style};
+  open(`<h2>My style</h2><label>Your name (shows in the title)<input id="sName" value="${esc(sv.name||'')}" maxlength="20" placeholder="e.g. Sophie"></label><div>Light or dark</div><div class="seg2" id="sMode">${[['auto','Match iPad'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${(sv.mode||'auto')===k}">${l}</button>`).join('')}</div><div>Colours</div><div class="themes" id="sTh">${THEMES.map(t=>`<button type="button" data-k="${t.id}" aria-pressed="${(sv.theme||'hl')===t.id}"><span class="sw"><i style="background:${t.head}"></i><i style="background:${t.pri}"></i><i style="background:${t.hi}"></i></span>${t.name}</button>`).join('')}</div><p class="note" style="margin:0">Changes show straight away. Tap Save to keep them.</p>`,
+  ()=>change('Style saved',()=>{st.style={...sv,name:$('#sName').value.trim()}}));
+  const pick=(box,key)=>$(box).onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;sv[key]=b.dataset.k;$(box).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));applyStyle(sv)};
+  pick('#sMode','mode');pick('#sTh','theme');
+  $('#sName').oninput=()=>applyStyle({...sv,name:$('#sName').value.trim()});
+}
+
 /* ---- events ---- */
 $('#nav').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#nav button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==tab)};
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tick],[data-edit],[data-add],[data-esub],[data-eex],[data-rag],[data-dtop]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-tick],[data-edit],[data-add],[data-esub],[data-eex],[data-rag],[data-dtop],[data-mf],[data-plan],[data-mdone],[data-mdel],[data-read]');if(!t)return;const d=t.dataset;
+  if(d.mf){mFilter=d.mf;renderMats();return}
+  if(d.read){readMat(d.read);return}
+  if(d.mdone){change(null,()=>{if(st.matDone[d.mdone])delete st.matDone[d.mdone];else st.matDone[d.mdone]=ds(today())});return}
+  if(d.mdel){change('Material removed',()=>st.myMats=st.myMats.filter(m=>m.id!==d.mdel));return}
+  if(d.plan){const m=allMats().find(x=>x.id===d.plan);if(!m)return;if(!st.subjects.length){toast('Add a subject first');return}const sb=matSub(m);editSess(null,ds(today()),{subj:sb?sb.id:st.subjects[0].id,topic:m.topic||m.title,mat:m.id});return}
   if(d.tick)change(null,()=>{const s=st.sessions.find(x=>x.id===d.tick);s.done=!s.done});
   else if(d.edit)editSess(st.sessions.find(x=>x.id===d.edit));
   else if(d.add)editSess(null,d.add==='today'?ds(today()):d.add);
@@ -383,6 +458,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-atop]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;const id=f.dataset.atop;change(null,()=>st.subjects.find(x=>x.id===id).topics.push({id:uid(),t:v,c:0}));const n=document.getElementById('nt-'+id);n&&n.focus()});
 $('#addSub').onclick=()=>editSub();
+$('#addMat').onclick=()=>editMat();
+$('#styBtn').onclick=()=>editStyle();
 $('#addExam').onclick=()=>editExam();
 $('#wPrev').onclick=()=>{weekOff--;renderWeek()};
 $('#wNext').onclick=()=>{weekOff++;renderWeek()};
@@ -390,11 +467,11 @@ $('#wNow').onclick=()=>{weekOff=0;renderWeek()};
 $('#wCopy').onclick=()=>{const M=add(monday(today()),weekOff*7),P=add(M,-7);const src=st.sessions.filter(s=>{const d=pd(s.date);return d>=P&&d<M});if(!src.length){toast('Nothing planned the week before');return}
   change(`Copied ${src.length} sessions`,()=>src.forEach(s=>st.sessions.push({...s,id:uid(),done:false,date:ds(add(pd(s.date),7))})))};
 $('#undo').onclick=()=>{if(!undoSnap)return;st=JSON.parse(undoSnap);undoSnap=null;save();render();$('#toast').hidden=true};
-$('#clearSample').onclick=()=>change('Examples cleared',()=>{st={sample:false,subjects:[],sessions:[],exams:[],log:[]}});
+$('#clearSample').onclick=()=>change('Examples cleared',()=>{st={sample:false,subjects:[],sessions:[],exams:[],log:[],style:st.style,matDone:{},myMats:[]}});
 
 /* ---- backup ---- */
 $('#bkCopy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(st))));$('#bk').value=code;try{await navigator.clipboard.writeText(code);$('#bkMsg').textContent='Copied. Paste it into Notes to keep it safe.'}catch(e){$('#bk').select();$('#bkMsg').textContent='Code shown above: select it and copy.'}};
-$('#bkLoad').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));if(!Array.isArray(o.subjects))throw 0;change('Planner restored',()=>{st=o});$('#bkMsg').textContent='Restored.'}catch(e){$('#bkMsg').textContent="That code didn't work. Check it was copied in full."}};
+$('#bkLoad').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));if(!Array.isArray(o.subjects))throw 0;o.style=o.style||{};o.matDone=o.matDone||{};o.myMats=o.myMats||[];change('Planner restored',()=>{st=o});$('#bkMsg').textContent='Restored.'}catch(e){$('#bkMsg').textContent="That code didn't work. Check it was copied in full."}};
 
 /* ---- focus timer ---- */
 let len=25,endAt=0,left=len*60,mode='focus',iv=null;
@@ -409,6 +486,7 @@ $('#reset').onclick=()=>{stop();mode='focus';left=len*60;$('#phase').textContent
 $('#lens').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||iv)return;len=+b.dataset.m;document.querySelectorAll('#lens button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(mode==='focus'){left=len*60;draw()}};
 
 render();draw();save();
+fetch('materials.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{mats=(Array.isArray(j.materials)?j.materials:[]).filter(m=>m&&m.id&&m.title);render()}).catch(()=>{$('#mErr').textContent='Shared materials load on the website version of this planner. Your own materials still work here.'});
 }
 </script>
 </body>

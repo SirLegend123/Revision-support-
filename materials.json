@@ -1,0 +1,70 @@
+{
+  "materials": [
+    {
+      "id": "maths-5aday",
+      "subject": "Maths",
+      "title": "Corbettmaths 5-a-day (GCSE)",
+      "type": "Website",
+      "url": "https://corbettmaths.com/5-a-day/gcse/",
+      "note": "Five mixed questions a day. A good 15-minute warm-up before any maths session.",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "maths-genie",
+      "subject": "Maths",
+      "title": "Maths Genie: topic videos and exam questions",
+      "type": "Website",
+      "url": "https://www.mathsgenie.co.uk/",
+      "topic": "Any topic",
+      "note": "Pick a topic, watch the short video, then try the exam questions with answers.",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "macbeth-quotes",
+      "subject": "English Literature",
+      "title": "Macbeth: ten quotes to learn",
+      "type": "Notes",
+      "topic": "Macbeth: key quotes",
+      "note": "Learn two a day. Cover the quote, say it, check it.",
+      "text": "1. \"Fair is foul, and foul is fair\" (Witches, 1.1)\n2. \"Stars, hide your fires; / Let not light see my black and deep desires\" (Macbeth, 1.4)\n3. \"Look like th' innocent flower, / But be the serpent under 't\" (Lady Macbeth, 1.5)\n4. \"Come, you spirits ... unsex me here\" (Lady Macbeth, 1.5)\n5. \"Is this a dagger which I see before me\" (Macbeth, 2.1)\n6. \"Will all great Neptune's ocean wash this blood / Clean from my hand?\" (Macbeth, 2.2)\n7. \"O, full of scorpions is my mind, dear wife!\" (Macbeth, 3.2)\n8. \"Out, damned spot! out, I say!\" (Lady Macbeth, 5.1)\n9. \"Life's but a walking shadow\" (Macbeth, 5.5)\n10. \"This dead butcher and his fiend-like queen\" (Malcolm, 5.8)\n\nFor each one, jot down: who says it, what it shows about them, and one theme it links to (ambition, guilt, the supernatural, appearance and reality).",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "pmt",
+      "subject": "Chemistry",
+      "title": "Physics & Maths Tutor: past papers and notes",
+      "type": "Website",
+      "url": "https://www.physicsandmathstutor.com/",
+      "note": "Past papers and revision notes sorted by exam board. Also covers Biology and Physics.",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "seneca",
+      "subject": "Biology",
+      "title": "Seneca: free revision courses",
+      "type": "Website",
+      "url": "https://senecalearning.com/",
+      "note": "Short interactive courses for most GCSE subjects. Choose the course that matches the exam board.",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "bitesize",
+      "subject": "History",
+      "title": "BBC Bitesize GCSE",
+      "type": "Website",
+      "url": "https://www.bbc.co.uk/bitesize",
+      "note": "Search for the topic, read the guide, then do the quick test at the end.",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "french-passe",
+      "subject": "French",
+      "title": "Passé composé in one page",
+      "type": "Notes",
+      "topic": "Past tense",
+      "note": "A quick reminder of how to form the perfect tense.",
+      "text": "Passé composé = helper verb (avoir or être) in the present + past participle.\n\nPast participles:\n-er verbs: jouer → joué\n-ir verbs: finir → fini\n-re verbs: vendre → vendu\n\nMost verbs use avoir: j'ai joué, tu as fini, il a vendu.\n\nThese use être (think MRS VANDERTRAMP): aller, venir, arriver, partir, entrer, sortir, monter, descendre, naître, mourir, rester, tomber, retourner, rentrer, devenir, revenir.\nWith être, the participle agrees: elle est allée, ils sont partis, elles sont arrivées.\n\nCommon irregulars: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, boire → bu, lire → lu, mettre → mis.\n\nTry it: write five sentences about last weekend using at least two être verbs.",
+      "added": "2026-12-08"
+    }
+  ]
+}
