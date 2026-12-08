@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="app-version" content="2026-12-08.4">
 <title>Revision Planner</title>
 <meta name="claude:search" content="A student revision planner for GCSE-style exam preparation. Plan revision sessions by day and week, tick them off, track topic confidence in red, amber and green, count down to exams, pick from a library of revision materials and run a focus timer that logs study time. Colour themes and light or dark mode can be personalised. Clean exercise-book look with highlighter colours for each subject, built for a tablet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,6 +259,13 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;bo
 .toast button{background:var(--hi);color:#1b1f3b;border:0}
 </style>
 <div class="ov" id="ov" hidden><form class="sheet" id="sheet"></form></div>
+<style>
+.upd{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:11;background:var(--hi);color:#1b1f3b;border-radius:16px;padding:8px 8px 8px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgb(0 0 0/.25);width:max-content;max-width:calc(100% - 32px)}
+.upd b{font-weight:700}
+.upd button{background:#1b1f3b;color:#fff;border-color:#1b1f3b}
+.upd .ghost{background:transparent;color:#1b1f3b;border-color:transparent}
+</style>
+<div class="upd" id="upd" hidden role="status"><span><b>New version ready.</b> Refresh to get the latest updates. Your plans are saved.</span><button id="updGo">Refresh</button><button class="ghost" id="updNo" aria-label="Later">Later</button></div>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
 
 <script>
@@ -486,6 +494,15 @@ $('#reset').onclick=()=>{stop();mode='focus';left=len*60;$('#phase').textContent
 $('#lens').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||iv)return;len=+b.dataset.m;document.querySelectorAll('#lens button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(mode==='focus'){left=len*60;draw()}};
 
 render();draw();save();
+const MYVER=document.querySelector('meta[name=app-version]')?.content||'';let snoozed=0;
+async function checkUpdate(){
+  if(!/github\.io$/.test(location.hostname)||!MYVER||Date.now()<snoozed)return;
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();
+    const m=t.match(/name="app-version" content="([^"]+)"/);if(m&&m[1]!==MYVER)$('#upd').hidden=false}catch(e){}}
+$('#updGo').onclick=()=>{save();location.reload()};
+$('#updNo').onclick=()=>{$('#upd').hidden=true;snoozed=Date.now()+30*60000};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setInterval(checkUpdate,5*60000);setTimeout(checkUpdate,3000);
 fetch('materials.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{mats=(Array.isArray(j.materials)?j.materials:[]).filter(m=>m&&m.id&&m.title);render()}).catch(()=>{$('#mErr').textContent='Shared materials load on the website version of this planner. Your own materials still work here.'});
 }
 </script>
